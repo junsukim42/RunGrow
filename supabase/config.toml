@@ -1,0 +1,18 @@
+project_id = "cewdznotpkizwrbalftc"
+
+[api]
+enabled = true
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[auth]
+enable_signup = true
+enable_anonymous_sign_ins = true
+
+[storage]
+enabled = true
+file_size_limit = "10MiB"
+
+[functions.process-raw]
+verify_jwt = true

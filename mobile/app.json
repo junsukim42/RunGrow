@@ -11,7 +11,8 @@
       "bundleIdentifier": "com.rungrow.mobile",
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "러닝 거리와 위치 정확도를 측정하려면 정밀한 위치가 필요해요. 측정을 시작하면 화면이 잠겨도 위치를 받아요.",
-        "UIBackgroundModes": ["location"]
+        "UIBackgroundModes": ["location"],
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
