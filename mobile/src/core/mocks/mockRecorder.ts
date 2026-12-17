@@ -120,6 +120,7 @@ export function createMockRecorder(options: { speedMps?: number; tickMs?: number
     async getSnapshot() { return snapshot; },
     async getPoints(runId) { return [...(pointsByRun.get(runId) ?? [])]; },
     async getUnfinishedSession() { return null; },
+    async setTestMode() { /* 가상 GPS에는 필터가 없다 */ },
     subscribe(listener) {
       listeners.add(listener);
       return () => { listeners.delete(listener); };

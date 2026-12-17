@@ -70,21 +70,21 @@ export function summarizePeriod(runs: LocalRun[], period: Period, now: Date = ne
 }
 
 export type Best = { sec: number; runId: string; startedAt: string } | null;
-export type Bests = { km1: Best; km5: Best; km10: Best };
+export type Bests = { km1: Best; km3: Best; km5: Best; km6: Best; km10: Best };
 
-// 5k/10k = 앞 5/10개 랩 합
+// 1k = 가장 빠른 1km 랩, Nk = 앞 N개 랩 합
 export function findBests(runs: LocalRun[]): Bests {
   const best = (sec: number, run: LocalRun, current: Best): Best =>
     current === null || sec < current.sec ? { sec, runId: run.id, startedAt: run.startedAt } : current;
-  let km1: Best = null;
-  let km5: Best = null;
-  let km10: Best = null;
+  const bests: Bests = { km1: null, km3: null, km5: null, km6: null, km10: null };
   for (const run of runs) {
     if (run.deletedAt !== null) continue;
     const full = run.laps.filter(lap => lap.distanceM >= 1000);
-    for (const lap of full) km1 = best(lap.durationSec, run, km1);
-    if (full.length >= 5) km5 = best(full.slice(0, 5).reduce((sum, lap) => sum + lap.durationSec, 0), run, km5);
-    if (full.length >= 10) km10 = best(full.slice(0, 10).reduce((sum, lap) => sum + lap.durationSec, 0), run, km10);
+    for (const lap of full) bests.km1 = best(lap.durationSec, run, bests.km1);
+    for (const n of [3, 5, 6, 10] as const) {
+      const key = `km${n}` as const;
+      if (full.length >= n) bests[key] = best(full.slice(0, n).reduce((sum, lap) => sum + lap.durationSec, 0), run, bests[key]);
+    }
   }
-  return { km1, km5, km10 };
+  return bests;
 }

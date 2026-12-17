@@ -72,6 +72,7 @@ export function createNativeRecorder(): RunRecorder | null {
     async getPoints(id) { return id === runId ? module.getPoints() : []; },
     // 강제 종료 복구는 runStore가 DB 체크포인트로 처리한다. 네이티브는 프로세스가 죽으면 상태가 사라진다.
     async getUnfinishedSession() { return null; },
+    async setTestMode(enabled) { await module.setTestMode?.(enabled); },
     subscribe(listener) {
       listeners.add(listener);
       timer ??= setInterval(poll, POLL_MS);

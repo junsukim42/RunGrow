@@ -16,13 +16,14 @@ import expo.modules.kotlin.modules.ModuleDefinition
 
 class RunGrowGpsModule : Module() {
   private var session = GpsSession()
+  private var testMode = false
 
   override fun definition() = ModuleDefinition {
     Name("RunGrowGps")
 
     AsyncFunction("start") {
       if (!session.isActive) {
-        session = GpsSession()
+        session = GpsSession(testMode)
         val context = appContext.reactContext?.applicationContext
         if (context == null) {
           session.interrupt("앱 화면을 다시 열고 GPS 측정을 시작해 주세요.")
@@ -37,6 +38,10 @@ class RunGrowGpsModule : Module() {
     AsyncFunction("stop") { session.stop() }.runOnQueue(Queues.MAIN)
     AsyncFunction("getSnapshot") { session.snapshot() }.runOnQueue(Queues.MAIN)
     AsyncFunction("getPoints") { session.recordedPoints() }.runOnQueue(Queues.MAIN)
+    AsyncFunction("setTestMode") { enabled: Boolean ->
+      testMode = enabled
+      session.testMode = enabled
+    }.runOnQueue(Queues.MAIN)
 
     OnDestroy {
       Handler(Looper.getMainLooper()).post { session.stop() }

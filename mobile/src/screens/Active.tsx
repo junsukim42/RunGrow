@@ -13,7 +13,6 @@ import { formatDuration, formatKm, formatPace } from '../core/run/geo';
 import { useMyRecords } from '../hooks/useMyRecords';
 import { COACHING_PACE_SEC_KM } from '../core/run/session';
 
-const TRACK_GOAL_M = 5000; // 트랙 한 바퀴 = 목표 5km (기록 속의 나도 5km 기록 기준)
 const gpsLabel = services.recorder.isReal ? '실제 GPS' : '가상 GPS';
 
 export function ActiveScreen() {
@@ -22,7 +21,7 @@ export function ActiveScreen() {
   const phase = useRunStore(state => state.phase);
   const snapshot = useRunStore(state => state.snapshot);
   const error = useRunStore(state => state.error);
-  const { ghost } = useMyRecords();
+  const { ghost } = useMyRecords(distance); // 고른 거리의 최고 기록이 기준
   const [countdown, setCountdown] = useState(() => (runStore.getState().phase === 'countdown' ? 3 : 0));
 
   const [startMode] = useState(mode);
@@ -59,15 +58,18 @@ export function ActiveScreen() {
   if (phase === 'confirmDiscard') return <Screen dark testID="screen-confirm-discard"><StatusBar style="light" /><Stack gap={20} style={{ minHeight: 540, justifyContent: 'center' }}><T size={22} weight="bold" color="white">기록이 너무 짧아요</T><T size={13} color="#BCC6E1">{formatKm(snapshot.distanceM)}km · {formatDuration(snapshot.movingMs)}{`\n`}100m보다 짧은 기록이에요. 저장할까요?</T><Row style={{ gap: 12 }}><Button tone="soft" onPress={discard} style={{ flex: 1 }}>버리기</Button><Button tone="white" onPress={keep} style={{ flex: 1 }}>저장하기</Button></Row></Stack></Screen>;
 
   const paused = phase === 'paused';
-  const ghostM = (snapshot.movingMs / 1000 / ghost.paceSecKm) * 1000;
-  const ghostGapM = Math.round(snapshot.distanceM - ghostM);
+  const goalM = distance * 1000; // 트랙 한 바퀴 = 고른 거리
+  const ghostM = ghost ? (snapshot.movingMs / 1000 / ghost.paceSecKm) * 1000 : undefined;
+  const ghostGapM = ghostM === undefined ? 0 : Math.round(snapshot.distanceM - ghostM);
   const title = mode === 'ghost' ? '기록 속의 나와 경쟁 중' : mode === 'friend' ? '친구와 함께 달리는 중' : mode === 'coaching' ? '오늘의 코칭 진행 중' : '나만의 리듬으로 달리는 중';
   const lastLap = snapshot.laps.at(-1);
-  return <Screen dark testID="screen-active" footer={<><Row style={{ gap: 12 }}><Button testID="pause-run" tone="soft" onPress={() => void (paused ? runStore.getState().resume() : runStore.getState().pause())} style={{ flex: 1 }}>{paused ? '계속 달리기' : '일시정지'}</Button><Button testID="stop-run" tone="white" onPress={stop} style={{ flex: 1 }}>러닝 종료</Button></Row><T size={10} color="#BCC6E1" style={{ textAlign: 'center' }}>{services.recorder.isReal ? `실제 GPS로 기록 중이에요.${snapshot.accuracyM !== undefined ? ` (정확도 ±${Math.round(snapshot.accuracyM)}m)` : ''}` : '가상 GPS로 기록 중이에요. 실제 위치가 아니에요.'}</T></>}>
+  return <Screen dark testID="screen-active" footer={<><Row style={{ gap: 12 }}><Button testID="pause-run" tone="soft" onPress={() => void (paused ? runStore.getState().resume() : runStore.getState().pause())} style={{ flex: 1 }}>{paused ? '계속 달리기' : '일시정지'}</Button><Button testID="stop-run" tone="white" onPress={stop} style={{ flex: 1 }}>러닝 종료</Button></Row><T size={10} color="#BCC6E1" style={{ textAlign: 'center' }}>{runStore.getState().testMode ? '테스트 모드 · ' : ''}{services.recorder.isReal ? `실제 GPS로 기록 중이에요.${snapshot.accuracyM !== undefined ? ` (정확도 ±${Math.round(snapshot.accuracyM)}m)` : ''}` : '가상 GPS로 기록 중이에요. 실제 위치가 아니에요.'}</T></>}>
     <StatusBar style="light" /><Row><T size={11} weight="bold" color="white">● {paused ? (snapshot.pauseReason === 'auto' ? '자동 일시정지' : '잠시 쉬는 중') : title}</T><T size={10} color={colors.pink}>{gpsLabel}</T></Row><T size={11} color="#BCC6E1">목표 {distance}km · {course?.title ?? '코스 없음'}</T><T testID="run-timer" size={64} weight="black" color="white">{formatDuration(snapshot.movingMs)}</T>
-    <Metrics light items={[[formatKm(snapshot.distanceM), '거리 km'], [formatPace(snapshot.currentPaceSecPerKm), '지금 페이스'], [formatPace(snapshot.avgPaceSecPerKm), '평균 페이스']]} /><LiveTrack meM={snapshot.distanceM} ghostM={ghostM} goalM={TRACK_GOAL_M} /><Legend />
+    <Metrics light items={[[formatKm(snapshot.distanceM), '거리 km'], [formatPace(snapshot.currentPaceSecPerKm), '지금 페이스'], [formatPace(snapshot.avgPaceSecPerKm), '평균 페이스']]} /><LiveTrack meM={snapshot.distanceM} ghostM={ghostM} goalM={goalM} /><Legend />
     <Card tone="darkCard">{mode === 'ghost'
-      ? <><T size={12} color="white">기록 속의 나({formatPace(ghost.paceSecKm)} 페이스{ghost.isExample ? ', 예시' : ''})보다</T><T testID="ghost-gap" size={23} weight="bold" color="white">{ghostGapM >= 0 ? `${ghostGapM}m 앞서고 있어요` : `${-ghostGapM}m 뒤처져 있어요`}</T></>
+      ? ghost
+        ? <><T size={12} color="white">{distance}km 기록 속의 나({formatPace(ghost.paceSecKm)} 페이스)보다</T><T testID="ghost-gap" size={23} weight="bold" color="white">{ghostGapM >= 0 ? `${ghostGapM}m 앞서고 있어요` : `${-ghostGapM}m 뒤처져 있어요`}</T></>
+        : <><T size={12} color="white">{distance}km 기록 속의 나</T><T testID="ghost-gap" size={18} weight="bold" color="white">아직 {distance}km 기록이 없어요. 이번이 첫 기록이 돼요</T></>
       : mode === 'friend'
         ? <><T size={12} color="white">친구와의 거리 차이</T><T size={18} weight="bold" color="white">친구 대결은 준비 중이에요</T></>
         : mode === 'coaching'

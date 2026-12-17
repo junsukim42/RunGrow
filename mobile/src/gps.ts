@@ -19,6 +19,7 @@ type GpsModule = Record<GpsCommand, () => Promise<void>> & {
   requestPermission?: () => Promise<boolean>;
   getSnapshot: () => Promise<GpsSnapshot>;
   getPoints: () => Promise<GpsPoint[]>;
+  setTestMode?: (enabled: boolean) => Promise<void>;
 };
 
 export const gps = Platform.OS === 'ios' || Platform.OS === 'android'

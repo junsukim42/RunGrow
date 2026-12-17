@@ -18,6 +18,7 @@ public final class RunGrowGpsModule: Module {
     AsyncFunction("stop") { [recorder] in recorder.stop() }.runOnQueue(.main)
     AsyncFunction("getSnapshot") { [recorder] in recorder.snapshot() }.runOnQueue(.main)
     AsyncFunction("getPoints") { [recorder] in recorder.recordedPoints() }.runOnQueue(.main)
+    AsyncFunction("setTestMode") { [recorder] (enabled: Bool) in recorder.testMode = enabled }.runOnQueue(.main)
 
     OnDestroy { [recorder] in
       DispatchQueue.main.async { recorder.stop() }
@@ -55,6 +56,10 @@ private final class GpsRecorder: NSObject, CLLocationManagerDelegate {
   private var firstFixMs: Double?
   private var message: String?
   private var points: [[String: Any]] = []
+  // 테스트 모드: 차 안 시험용. 속도 제한을 풀고 정확도 기준을 낮춘다.
+  var testMode = false
+  private var maxAccuracyMeters: Double { testMode ? 100 : 20 }
+  private var maxSpeedMps: Double { testMode ? .infinity : 12 }
 
   private var hasPreciseLocation: Bool {
     let status = manager.authorizationStatus
@@ -168,11 +173,11 @@ private final class GpsRecorder: NSObject, CLLocationManagerDelegate {
       lastSample = sample
       sampleCount += 1
 
-      var accepted = sample.horizontalAccuracy <= 20
+      var accepted = sample.horizontalAccuracy <= maxAccuracyMeters
       if accepted, let previous = lastAccepted {
         let meters = sample.distance(from: previous)
         let seconds = sample.timestamp.timeIntervalSince(previous.timestamp)
-        if meters / seconds <= 12 {
+        if meters / seconds <= maxSpeedMps {
           distanceMeters += meters
         } else {
           accepted = false

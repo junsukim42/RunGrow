@@ -5,7 +5,10 @@ import android.os.SystemClock
 import java.util.UUID
 
 // Commands and fused-location callbacks run on the Android main thread.
-internal class GpsSession {
+internal class GpsSession(
+  // 테스트 모드: 차 안 시험용. 속도 제한을 풀고 정확도 기준을 낮춘다.
+  var testMode: Boolean = false,
+) {
   private enum class State { IDLE, RECORDING, PAUSED, STOPPED, INTERRUPTED }
 
   val id: String = UUID.randomUUID().toString()
@@ -79,12 +82,12 @@ internal class GpsSession {
     lastSample = sample
     sampleCount++
 
-    var accepted = sample.accuracy <= 20
+    var accepted = sample.accuracy <= (if (testMode) 100f else 20f)
     val previous = lastAccepted
     if (accepted && previous != null) {
       val meters = sample.distanceTo(previous)
       val seconds = (timestamp - previous.elapsedRealtimeNanos) / 1e9
-      if (meters / seconds <= 12) distanceMeters += meters else accepted = false
+      if (testMode || meters / seconds <= 12) distanceMeters += meters else accepted = false
     }
     appendPoint(sample, accepted)
     if (!accepted) return

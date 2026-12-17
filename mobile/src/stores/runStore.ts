@@ -15,7 +15,9 @@ export type RunStoreState = RunState & {
   savedRunId: string | null;
   recoveredAt: number | null; // 강제 종료에서 복구한 기록의 마지막 저장 시각(ms)
   kind: RunKind;
+  testMode: boolean;
   error: string | null;
+  setTestMode(enabled: boolean): Promise<void>;
   prepare(): Promise<void>;
   beginCountdown(): void;
   cancelCountdown(): void;
@@ -133,7 +135,15 @@ export function createRunStore(deps: Deps): StoreApi<RunStoreState> {
       savedRunId: null,
       recoveredAt: null,
       kind: 'solo',
+      testMode: false,
       error: null,
+
+      async setTestMode(enabled) {
+        const { phase } = get();
+        if (phase === 'recording' || phase === 'paused' || phase === 'countdown') return; // 달리는 중에는 못 바꾼다
+        set({ testMode: enabled });
+        await recorder.setTestMode(enabled).catch(() => undefined);
+      },
 
       async prepare() {
         if (get().phase !== 'idle') return;

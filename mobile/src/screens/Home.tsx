@@ -9,9 +9,9 @@ import { formatDuration } from '../core/run/geo';
 import { RecoveryCard } from '../components/RecoveryCard';
 import { LiveTrack } from '../components/LiveTrack';
 
-const DISTANCES = [1, 5, 10] as const;
+const DISTANCES = [1, 3, 5, 6, 10] as const;
 type Distance = (typeof DISTANCES)[number];
-const bestKey = { 1: 'km1', 5: 'km5', 10: 'km10' } as const;
+const bestKey = { 1: 'km1', 3: 'km3', 5: 'km5', 6: 'km6', 10: 'km10' } as const;
 
 export function HomeScreen() {
   const { name } = useDemo();
@@ -26,7 +26,7 @@ export function HomeScreen() {
   const trackGhost = latest && best ? Math.min((latest.movingSec / best.sec) * goalM, goalM) : 0;
   const bestDate = best ? new Date(best.startedAt) : null;
   const challenge = () => {
-    if (km !== 1) setDistance(km);
+    setDistance(km);
     router.push('/run');
   };
   return <Screen testID="screen-home">

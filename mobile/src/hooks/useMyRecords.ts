@@ -4,14 +4,22 @@ import { services } from '../core/services';
 import type { LocalRun } from '../core/db/localDb';
 import { findBests, type Bests } from '../core/run/stats';
 
-export const EXAMPLE_5K_SEC = 1662; // 27:42 (기록 없을 때)
-
+// 기록 속의 나: 고른 거리(km)의 최고 기록 페이스로 함께 달린다
 export type GhostTarget = {
+  distanceKm: number;
   recordSec: number;
   paceSecKm: number;
-  isExample: boolean;
-  startedAt: string | null;
+  startedAt: string;
 };
+
+// 최고 기록을 계산하는 거리. 이 밖의 거리는 기록 속의 나가 없다.
+export const BEST_DISTANCES = [1, 3, 5, 6, 10] as const;
+
+export function ghostFor(bests: Bests, distanceKm: number): GhostTarget | null {
+  if (!(BEST_DISTANCES as readonly number[]).includes(distanceKm)) return null;
+  const best = bests[`km${distanceKm}` as keyof Bests];
+  return best ? { distanceKm, recordSec: best.sec, paceSecKm: best.sec / distanceKm, startedAt: best.startedAt } : null;
+}
 
 export function useLocalRuns(): LocalRun[] {
   const [runs, setRuns] = useState<LocalRun[]>([]);
@@ -23,13 +31,10 @@ export function useLocalRuns(): LocalRun[] {
   return runs;
 }
 
-export function useMyRecords(): { runs: LocalRun[]; bests: Bests; ghost: GhostTarget } {
+export function useMyRecords(distanceKm = 5): { runs: LocalRun[]; bests: Bests; ghost: GhostTarget | null } {
   const runs = useLocalRuns();
   return useMemo(() => {
     const bests = findBests(runs);
-    const ghost: GhostTarget = bests.km5
-      ? { recordSec: bests.km5.sec, paceSecKm: bests.km5.sec / 5, isExample: false, startedAt: bests.km5.startedAt }
-      : { recordSec: EXAMPLE_5K_SEC, paceSecKm: EXAMPLE_5K_SEC / 5, isExample: true, startedAt: null };
-    return { runs, bests, ghost };
-  }, [runs]);
+    return { runs, bests, ghost: ghostFor(bests, distanceKm) };
+  }, [runs, distanceKm]);
 }

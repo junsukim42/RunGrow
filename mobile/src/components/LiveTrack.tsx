@@ -39,15 +39,16 @@ function pointAt(lane: Lane, fraction: number) {
 
 const clamp01 = (value: number) => (Number.isFinite(value) ? Math.min(Math.max(value, 0), 1) : 0);
 
-// meM: 내가 달린 거리(m), ghostM: 기록 속의 내가 같은 시간에 달렸을 거리(m), goalM: 트랙 한 바퀴 = 목표 거리(m)
-export function LiveTrack({ meM, ghostM, goalM }: { meM: number; ghostM: number; goalM: number }) {
+// meM: 내가 달린 거리(m), ghostM: 기록 속의 내가 같은 시간에 달렸을 거리(m, 없으면 숨김), goalM: 트랙 한 바퀴 = 목표 거리(m)
+export function LiveTrack({ meM, ghostM, goalM }: { meM: number; ghostM?: number; goalM: number }) {
+  const hasGhost = ghostM !== undefined;
   const me = clamp01(meM / goalM);
-  const ghost = clamp01(ghostM / goalM);
+  const ghost = hasGhost ? clamp01(ghostM / goalM) : 0;
   const mePoint = pointAt(MINE, me);
   const ghostPoint = pointAt(GHOST, ghost);
   const meLength = laneLength(MINE);
   const ghostLength = laneLength(GHOST);
-  const label = `나는 ${Math.round(meM)}m, 기록 속의 나는 ${Math.round(ghostM)}m 지점이에요`;
+  const label = hasGhost ? `나는 ${Math.round(meM)}m, 기록 속의 나는 ${Math.round(ghostM)}m 지점이에요` : `나는 ${Math.round(meM)}m 지점이에요`;
 
   return (
     <Svg testID="running-track" accessibilityLabel={label} width="100%" viewBox="0 0 302 128" style={{ aspectRatio: 302 / 128 }}>
@@ -56,7 +57,7 @@ export function LiveTrack({ meM, ghostM, goalM }: { meM: number; ghostM: number;
       {ghost > 0 && <Path d={lanePath(GHOST, true)} stroke="#F38EAF" strokeWidth={4} fill="none" strokeDasharray={`${ghost * ghostLength} ${ghostLength}`} />}
       <Line x1={START_X} y1={8} x2={START_X} y2={44} stroke="white" strokeWidth={2} />
       <Circle cx={mePoint.x} cy={mePoint.y} r={6} fill="#7C8BFF" stroke="white" strokeWidth={2} />
-      <Circle cx={ghostPoint.x} cy={ghostPoint.y} r={6} fill="#F38EAF" stroke="white" strokeWidth={2} />
+      {hasGhost && <Circle cx={ghostPoint.x} cy={ghostPoint.y} r={6} fill="#F38EAF" stroke="white" strokeWidth={2} />}
     </Svg>
   );
 }

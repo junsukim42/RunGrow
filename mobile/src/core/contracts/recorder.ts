@@ -47,6 +47,10 @@ export type UnfinishedSession = {
   snapshot: RecorderSnapshot;
 };
 
+// GPS 정확도 기준(m). 이보다 나쁜 위치는 버리고, 첫 통과 위치가 오면 출발 준비 완료
+export const GPS_ACCURACY_M = 20;
+export const TEST_GPS_ACCURACY_M = 100;
+
 export type StartOptions = {
   runId: string;
   autoPause: boolean;
@@ -64,6 +68,8 @@ export interface RunRecorder {
   getSnapshot(): Promise<RecorderSnapshot>;
   getPoints(runId: string): Promise<GpsPoint[]>;
   getUnfinishedSession(): Promise<UnfinishedSession | null>;
+  // 테스트 모드(차 안 시험용): 속도 제한을 풀고 GPS 정확도 기준을 낮춘다
+  setTestMode(enabled: boolean): Promise<void>;
   subscribe(listener: (event: RecorderEvent) => void): () => void;
 }
 
