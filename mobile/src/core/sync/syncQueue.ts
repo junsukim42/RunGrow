@@ -59,12 +59,40 @@ export function createSyncQueue(db: LocalDb, backend: BackendClient, clock: () =
       else running = drain().finally(() => { running = null; });
       return running;
     },
+    async pull(since?: string): Promise<number> {
+      if (!backend.pullRuns) return 0;
+      const remoteRuns = await backend.pullRuns(since);
+      let merged = 0;
+      for (const remote of remoteRuns) {
+        const local = await db.getRun(remote.id);
+        if (local && local.syncStatus !== 'synced' && local.updatedAt >= remote.updatedAt) {
+          continue;
+        }
+        if (local && local.updatedAt >= remote.updatedAt && local.deletedAt === remote.deletedAt) {
+          continue;
+        }
+        const existingPoints = local ? await db.getPoints(remote.id) : [];
+        await db.saveRun(
+          {
+            ...remote,
+            syncStatus: 'synced',
+            summarySynced: true,
+            syncAttempts: 0,
+            nextSyncAt: null,
+            lastSyncError: null,
+          },
+          existingPoints,
+        );
+        merged += 1;
+      }
+      return merged;
+    },
   };
 }
 
 export type SyncQueue = ReturnType<typeof createSyncQueue>;
 
 function toSummary(run: LocalRun) {
-  const { id, startedAt, endedAt, movingSec, distanceM, avgPaceSecKm, calories, source, updatedAt, deletedAt } = run;
-  return { id, startedAt, endedAt, movingSec, distanceM, avgPaceSecKm, calories, source, updatedAt, deletedAt };
+  const { id, startedAt, endedAt, movingSec, distanceM, avgPaceSecKm, calories, kind, source, updatedAt, deletedAt } = run;
+  return { id, startedAt, endedAt, movingSec, distanceM, avgPaceSecKm, calories, kind, source, updatedAt, deletedAt };
 }

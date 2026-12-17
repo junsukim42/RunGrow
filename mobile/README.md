@@ -17,7 +17,7 @@ npm start
 - 연결이 안 되면 `npm run start:tunnel`을 사용합니다. 이때 Expo가 안내하는 터널 패키지 설치가 필요할 수 있습니다.
 - 브라우저 미리보기: `npm run web`
 
-현재 프로젝트는 Expo Go용으로 SDK 57을 사용합니다. Expo Go와 프로젝트 SDK가 맞지 않으면 [Expo Go 다운로드 안내](https://expo.dev/go)에서 호환 버전을 확인하세요.
+현재 프로젝트는 Expo Go용으로 SDK 58을 사용합니다. Expo Go와 프로젝트 SDK가 맞지 않으면 [Expo Go 다운로드 안내](https://expo.dev/go)에서 호환 버전을 확인하세요.
 
 ## 구성된 화면
 
