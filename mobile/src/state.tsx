@@ -9,6 +9,7 @@ import { isSupabaseConfigured, supabase } from './core/supabase/client';
 import { colors, fonts } from './theme';
 
 const ONBOARDING_KEY = 'rungrow.onboarding.v1';
+const PREFERENCES_KEY = 'rungrow.preferences.v1';
 const DEFAULT_NICKNAME_RE = /^러너(?:_[0-9a-f]{4})?$/i;
 
 type StoredOnboarding = {
@@ -26,7 +27,7 @@ export type AccountState = {
   error: string | null;
 };
 
-type DemoState = {
+type AppContextState = {
   name: string; setName: (name: string) => void;
   region: string; setRegion: (region: string) => void;
   onboardingReady: boolean;
@@ -38,11 +39,24 @@ type DemoState = {
   distance: number; setDistance: (distance: number) => void;
   courseId: string | null; setCourseId: (id: string | null) => void;
   preferences: Preferences; toggle: (key: keyof Preferences) => void;
-  saved: boolean; save: () => void;
   toast: (message: string) => void;
 };
 
-const Context = createContext<DemoState | null>(null);
+const Context = createContext<AppContextState | null>(null);
+
+const DEFAULT_PREFERENCES: Preferences = { voice: true, splits: true, opponent: true, notifications: true, publicProfile: true };
+
+// 설정 토글은 기기에 저장해 앱을 다시 켜도 유지한다. 리더보드 공개 여부는 서버 프로필 값이 오면 그 값을 따른다.
+async function readStoredPreferences(): Promise<Partial<Preferences>> {
+  try {
+    const raw = await keyValueStorage.getItem(PREFERENCES_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    return Object.fromEntries(Object.entries(parsed).filter(([key, value]) => key in DEFAULT_PREFERENCES && typeof value === 'boolean'));
+  } catch {
+    return {};
+  }
+}
 
 async function readStoredOnboarding(): Promise<StoredOnboarding | null> {
   try {
@@ -73,8 +87,8 @@ async function writeStoredOnboarding(nickname: string, region: string) {
   }
 }
 
-export function DemoProvider({ children }: { children: ReactNode }) {
-  const [name, setNameState] = useState('지호');
+export function AppProvider({ children }: { children: ReactNode }) {
+  const [name, setNameState] = useState('');
   const [region, setRegionState] = useState('서울 성동구');
   const [onboardingReady, setOnboardingReady] = useState(false);
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
@@ -88,17 +102,26 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const [mode, setMode] = useState<RunMode>('ghost');
   const [distance, setDistance] = useState(5);
   const [courseId, setCourseId] = useState<string | null>(null);
-  const [preferences, setPreferences] = useState<Preferences>({
-    voice: true,
-    splits: true,
-    opponent: true,
-    notifications: true,
-    publicProfile: true,
-  });
-  const [saved, setSaved] = useState(false);
+  const [preferences, setPreferences] = useState<Preferences>(DEFAULT_PREFERENCES);
+  const preferencesLoaded = useRef(false);
   const [message, setMessage] = useState('');
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const insets = useSafeAreaInsets();
+
+  useEffect(() => {
+    let active = true;
+    void readStoredPreferences().then(stored => {
+      if (!active) return;
+      setPreferences(current => ({ ...current, ...stored }));
+      preferencesLoaded.current = true;
+    });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!preferencesLoaded.current) return;
+    void Promise.resolve(keyValueStorage.setItem(PREFERENCES_KEY, JSON.stringify(preferences))).catch(() => undefined);
+  }, [preferences]);
 
   const toast = useCallback((value: string) => {
     if (timeout.current) clearTimeout(timeout.current);
@@ -284,11 +307,6 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const save = () => {
-    setSaved(true);
-    toast('데모 기록을 저장했어요. 기록 탭에서 확인해 보세요.');
-  };
-
   return (
     <Context.Provider
       value={{
@@ -309,8 +327,6 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         setCourseId,
         preferences,
         toggle,
-        saved,
-        save,
         toast,
       }}
     >
@@ -324,14 +340,14 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   );
 }
 
-export function useDemo() {
+export function useApp() {
   const state = useContext(Context);
-  if (!state) throw new Error('DemoProvider is required');
+  if (!state) throw new Error('AppProvider is required');
   return state;
 }
 
 export function useCourse() {
-  const { courseId } = useDemo();
+  const { courseId } = useApp();
   return courses.find(course => course.id === courseId) ?? null;
 }
 

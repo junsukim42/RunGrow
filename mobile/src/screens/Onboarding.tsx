@@ -2,12 +2,12 @@ import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Button, Card, Screen, Stack, T } from '../ui';
 import { colors, fonts } from '../theme';
-import { useDemo } from '../state';
+import { useApp } from '../state';
 import { isSupabaseConfigured } from '../core/supabase/client';
 import { signInWithEmail } from '../core/supabase/auth';
 
 export function OnboardingScreen() {
-  const { completeOnboarding, refreshAccount, toast } = useDemo();
+  const { completeOnboarding, refreshAccount, toast } = useApp();
   const [nickname, setNickname] = useState('');
   const [region, setRegion] = useState('서울 성동구');
   const [showEmailLogin, setShowEmailLogin] = useState(false);

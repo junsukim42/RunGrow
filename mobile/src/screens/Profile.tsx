@@ -3,7 +3,7 @@ import { TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Button, Card, Header, Metrics, Preference, Row, Screen, Section, Stack, T, TextAction } from '../ui';
 import { colors, fonts } from '../theme';
-import { useDemo } from '../state';
+import { useApp } from '../state';
 import { useLocalRuns } from '../hooks/useMyRecords';
 import { formatKm } from '../core/run/geo';
 import { isSupabaseConfigured } from '../core/supabase/client';
@@ -26,7 +26,7 @@ const inputStyle = {
 } as const;
 
 export function ProfileScreen() {
-  const { name, region, account, preferences } = useDemo();
+  const { name, region, account, preferences } = useApp();
   const runs = useLocalRuns();
   const stats = useMemo(() => {
     const totalM = runs.reduce((sum, run) => sum + run.distanceM, 0);
@@ -102,7 +102,7 @@ export function ProfileScreen() {
 
 export function SettingsScreen() {
   const { section = 'running' } = useLocalSearchParams<{ section?: string }>();
-  const { name, setName, region, setRegion, account, refreshAccount, preferences, toggle, toast } = useDemo();
+  const { name, setName, region, setRegion, account, refreshAccount, preferences, toggle, toast } = useApp();
   const [draft, setDraft] = useState(name);
   const [draftRegion, setDraftRegion] = useState(region);
   const [email, setEmail] = useState('');

@@ -3,22 +3,25 @@ import { Pressable } from 'react-native';
 import { router } from 'expo-router';
 import { Button, Card, CourseMap, Icon, Legend, Metrics, Row, Screen, Section, Segments, Stack, T, Week } from '../ui';
 import { colors } from '../theme';
-import { useDemo } from '../state';
+import { useApp } from '../state';
 import { useMyRecords } from '../hooks/useMyRecords';
 import { formatDuration } from '../core/run/geo';
 import { RecoveryCard } from '../components/RecoveryCard';
 import { LiveTrack } from '../components/LiveTrack';
+import { CourseRouteMap } from '../components/CourseRouteMap';
+import { courses } from '../data';
 
 const DISTANCES = [1, 3, 5, 6, 10] as const;
 type Distance = (typeof DISTANCES)[number];
 const bestKey = { 1: 'km1', 3: 'km3', 5: 'km5', 6: 'km6', 10: 'km10' } as const;
 
 export function HomeScreen() {
-  const { name } = useDemo();
+  const { name } = useApp();
   const { runs, bests } = useMyRecords();
-  const { setDistance } = useDemo();
+  const { setDistance } = useApp();
   const [km, setKm] = useState<Distance>(5);
   const best = bests[bestKey[km]];
+  const course = courses[0]; // 추천 코스: 목록의 첫 코스
   const latest = runs[0];
   const goalM = km * 1000;
   // 최근 러닝 vs 최고 기록: 같은 시간 동안 최고 기록 페이스로 갔다면 어디쯤인지
@@ -49,7 +52,7 @@ export function HomeScreen() {
     <Section title="오늘의 코칭" action="자세히 보기" onPress={() => router.push('/coaching')} />
     <Card onPress={() => router.push('/coaching')} label="오늘의 6km 코칭 자세히 보기"><Row><T size={10} weight="bold" color={colors.blue}>10km 완주 플랜</T><T size={10} color={colors.muted}>4주 차</T></Row><T size={23} weight="bold">오늘은 가볍게{`\n`}6km만 뛰어요</T><T size={12} color={colors.muted}>어제 인터벌로 다리가 무거울 수 있어요.{`\n`}심박 145 아래, 6:20 페이스로 달려 보세요.</T><Week /></Card>
     <Section title={`${name}님께 맞는 코스`} action="전체 보기" onPress={() => router.push('/courses')} />
-    <Card onPress={() => router.push('/courses')} label="반포 한강공원 왕복 코스 상세"><T size={15} weight="bold">반포 한강공원 왕복</T><CourseMap /><Metrics items={[['6.0', '거리 km'], ['38', '예상 시간 분']]} /></Card>
-    <T size={10} color={colors.muted} style={{ textAlign: 'center' }}>화면 속 기록·날씨·추천은 시연용 데이터예요.</T>
+    {course && <Card onPress={() => router.push({ pathname: '/courses', params: { id: course.id } })} label={`${course.title} 코스 상세`}><T size={15} weight="bold">{course.title}</T>{course.route ? <CourseRouteMap route={course.route} still /> : <CourseMap />}<Metrics items={[[course.distance, '거리 km'], [course.minutes, '예상 시간 분']]} /></Card>}
+    <T size={10} color={colors.muted} style={{ textAlign: 'center' }}>날씨와 오늘의 코칭은 아직 예시 내용이에요.</T>
   </Screen>;
 }

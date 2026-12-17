@@ -5,3 +5,6 @@ mobile/test-results/
 mobile/playwright-report/
 mobile/.claude/
 *.log
+
+# RunSpot 코스 GPX (개발·테스트 전용, 배포·커밋 금지)
+mobile/dev-data/

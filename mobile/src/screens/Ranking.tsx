@@ -1,12 +1,13 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
 import { Button, Card, Header, Runner, Screen, Section, Segments, T } from '../ui';
-import { leaderboard as demoLeaderboard } from '../data';
 import { colors } from '../theme';
-import { useDemo } from '../state';
+import { useApp } from '../state';
 import { services } from '../core/services';
 import type { LeaderboardEntry, LeaderboardMetric, LeaderboardScope } from '../core/contracts/social';
 import { formatDuration, formatKm } from '../core/run/geo';
+import { useLocalRuns } from '../hooks/useMyRecords';
+import { findBests, summarizePeriod } from '../core/run/stats';
 
 const SCOPE_OPTIONS = ['전체', '친구', '우리 동네'] as const;
 type ScopeLabel = (typeof SCOPE_OPTIONS)[number];
@@ -22,8 +23,22 @@ const toMetric = (label: MetricLabel): LeaderboardMetric =>
 export function RankingScreen() {
   const [scopeLabel, setScopeLabel] = useState<ScopeLabel>('전체');
   const [metricLabel, setMetricLabel] = useState<MetricLabel>('5km 기록');
-  const { name, region, saved } = useDemo();
-  const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
+  const { name, region } = useApp();
+  const [serverEntries, setEntries] = useState<LeaderboardEntry[]>([]);
+  const localRuns = useLocalRuns();
+  // 서버(Supabase)에 연결되지 않았으면 이 기기에 저장한 내 실제 기록만 순위에 올린다.
+  // 다른 러너·친구·동네 기록은 서버가 있어야 생기므로 비어 있다.
+  const localEntries = useMemo<LeaderboardEntry[]>(() => {
+    if (scopeLabel !== '전체') return [];
+    const me = { rank: 1, nickname: name, location: region, isMe: true, totalCount: 1 };
+    if (metricLabel === '5km 기록') {
+      const best = findBests(localRuns).km5;
+      return best ? [{ ...me, recordSec: best.sec }] : [];
+    }
+    const month = summarizePeriod(localRuns, '월');
+    return month.distanceM > 0 ? [{ ...me, recordSec: month.movingSec, distanceM: month.distanceM }] : [];
+  }, [localRuns, scopeLabel, metricLabel, name, region]);
+  const entries = services.social.isReal ? serverEntries : localEntries;
   const [loading, setLoading] = useState(services.social.isReal);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,44 +63,6 @@ export function RankingScreen() {
 
   useFocusEffect(loadLeaderboard);
 
-  if (!services.social.isReal) {
-    const rows =
-      scopeLabel === '친구'
-        ? demoLeaderboard.filter(item => ['1,283', '1,284', '1,285'].includes(item.rank))
-        : scopeLabel === '우리 동네'
-          ? demoLeaderboard.filter(item => item.me || item.name === '오세린')
-          : demoLeaderboard;
-    return (
-      <Screen testID="screen-ranking">
-        <Header title="순위" back={false} />
-        <Segments options={SCOPE_OPTIONS} value={scopeLabel} onChange={setScopeLabel} />
-        <Segments options={METRIC_OPTIONS} value={metricLabel} onChange={setMetricLabel} />
-        <Card tone="dark">
-          <T size={11} color="white">{metricLabel} · {scopeLabel === '전체' ? '전체 10,620명' : scopeLabel === '친구' ? '친구 3명' : `${region} 328명`}</T>
-          <T size={44} weight="black" color="white">{scopeLabel === '전체' ? '1,284' : scopeLabel === '친구' ? '2' : '32'}위</T>
-          <T size={11} color="white">시연용 순위 데이터예요.</T>
-          <Button tone="white" onPress={() => router.push('/run')}>순위 올리러 달리기</Button>
-        </Card>
-        <Section title={metricLabel === '5km 기록' ? '5km 리더보드' : '월간 거리 리더보드'} />
-        <Card>
-          {rows.map((item, index) => (
-            <React.Fragment key={item.rank}>
-              {scopeLabel === '전체' && index === 3 && <T color={colors.muted}>···</T>}
-              <Runner
-                rank={scopeLabel === '전체' ? item.rank : String(index + 1)}
-                name={item.me ? name : item.name}
-                subtitle={item.me ? '내 기록' : item.location}
-                value={metricLabel === '5km 기록' ? (item.me && saved ? '27:20' : item.record) : `${[128.4, 112.6, 96.2, 84.1, 82.6, 80.2][demoLeaderboard.indexOf(item)]}km`}
-                me={item.me}
-                onPress={item.me ? undefined : () => router.push('/duel')}
-              />
-            </React.Fragment>
-          ))}
-        </Card>
-      </Screen>
-    );
-  }
-
   const me = entries.find(entry => entry.isMe);
   const totalCount = entries[0]?.totalCount ?? entries.length;
   const percentile = me && totalCount > 0 ? Math.max(1, Math.round((me.rank / totalCount) * 100)) : null;
@@ -107,7 +84,9 @@ export function RankingScreen() {
           {loading ? '···' : me ? `${me.rank.toLocaleString()}위` : '기록 없음'}
         </T>
         <T size={11} color="white">
-          {error
+          {!services.social.isReal && scopeLabel !== '전체'
+            ? '서버에 연결하면 볼 수 있어요.'
+            : error
             ? error
             : me && percentile !== null
               ? `상위 ${percentile}% · ${metricLabel === '5km 기록' ? formatDuration(me.recordSec * 1000) : `${formatKm(me.distanceM ?? 0)}km`}`
@@ -125,7 +104,9 @@ export function RankingScreen() {
           <T size={12} color={colors.muted}>
             {scopeLabel === '친구'
               ? '아직 등록된 친구 기록이 없어요.'
-              : '아직 등록된 기록이 없어요. 첫 기록의 주인공이 되어 보세요!'}
+              : scopeLabel === '우리 동네'
+                ? '아직 등록된 동네 기록이 없어요.'
+                : '아직 등록된 기록이 없어요. 첫 기록의 주인공이 되어 보세요!'}
           </T>
         ) : (
           entries.map((item, index) => (
@@ -143,6 +124,7 @@ export function RankingScreen() {
           ))
         )}
       </Card>
+      {!services.social.isReal && <T size={10} color={colors.muted}>서버에 연결되지 않아 이 기기에 저장한 내 기록만 보여요.</T>}
       <Button tone="soft" onPress={() => router.push('/duel')}>친구와 1:1 대결 보기</Button>
     </Screen>
   );

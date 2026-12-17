@@ -2,15 +2,18 @@ import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import { Card, Header, Metrics, Row, Screen, Section, Segments, Stack, T } from '../ui';
-import { recentRuns } from '../data';
 import { colors } from '../theme';
 import { useLocalRuns } from '../hooks/useMyRecords';
 import type { LocalRun } from '../core/db/localDb';
 import { formatDuration, formatKm, formatPace } from '../core/run/geo';
 import { findBests, summarizePeriod, type Best, type Period } from '../core/run/stats';
 import { runKindLabel } from '../core/run/session';
+import { isSupabaseConfigured } from '../core/supabase/client';
 
-export const syncLabel: Record<LocalRun['syncStatus'], string> = { pending: '업로드 대기', synced: '업로드 완료', failed: '업로드 재시도 예정' };
+// 서버가 없으면 업로드하지 않으므로 '이 기기에만 저장'으로 보여 준다.
+export const syncLabel: Record<LocalRun['syncStatus'], string> = isSupabaseConfigured
+  ? { pending: '업로드 대기', synced: '업로드 완료', failed: '업로드 재시도 예정' }
+  : { pending: '이 기기에만 저장', synced: '이 기기에만 저장', failed: '이 기기에만 저장' };
 
 export const openRecord = (id: string) => router.push({ pathname: '/record/[id]', params: { id } });
 
@@ -34,7 +37,5 @@ export function RecordsScreen() {
     <Section title="최근 달리기" />
     {runs.length === 0 && <T size={12} color={colors.muted}>아직 저장한 달리기가 없어요. 달리기를 마치면 여기에 쌓여요.</T>}
     {runs.map(run => { const started = new Date(run.startedAt); return <Card key={run.id} tone="soft" onPress={() => openRecord(run.id)} label={`${shortDate(run.startedAt)} 러닝 상세 보기`}><Row style={{ gap: 12 }}><Stack gap={4} style={{ flex: 1 }}><T size={13} weight="bold">{started.getMonth() + 1}.{started.getDate()} {started.getHours().toString().padStart(2, '0')}:{started.getMinutes().toString().padStart(2, '0')} 러닝</T><T size={10} color={colors.muted}>{formatDuration(run.movingSec * 1000)} · {syncLabel[run.syncStatus]}</T></Stack><T size={14} weight="bold" color={colors.blue}>{formatKm(run.distanceM)}km</T></Row><Row><T size={11} color={colors.muted}>평균 페이스 {formatPace(run.avgPaceSecKm || null)}</T><T size={10} weight="medium" color={colors.blue}>{runKindLabel[run.kind]}</T></Row></Card>; })}
-    <Section title="예시 기록" />
-    {recentRuns.map(run => <Card key={run.id} onPress={() => openRecord(`demo-${run.id}`)} label={`${run.title} 상세 보기`}><Row style={{ gap: 12 }}><Stack gap={4} style={{ flex: 1 }}><T size={13} weight="bold">{run.title}</T><T size={10} color={colors.muted}>{run.date}</T></Stack><T size={14} weight="bold" color={colors.blue}>{run.distance}</T></Row><Row><T size={11} color={colors.muted}>평균 페이스 {run.pace}</T><T size={10} weight="medium" color={colors.blue}>{run.tag}</T></Row></Card>)}
   </Screen>;
 }

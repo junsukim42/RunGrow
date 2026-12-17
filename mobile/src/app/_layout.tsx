@@ -8,12 +8,12 @@ import { NotoSansKR_400Regular } from '@expo-google-fonts/noto-sans-kr/400Regula
 import { NotoSansKR_500Medium } from '@expo-google-fonts/noto-sans-kr/500Medium';
 import { NotoSansKR_700Bold } from '@expo-google-fonts/noto-sans-kr/700Bold';
 import { NotoSansKR_900Black } from '@expo-google-fonts/noto-sans-kr/900Black';
-import { DemoProvider, useDemo } from '../state';
+import { AppProvider, useApp } from '../state';
 import { OnboardingScreen } from '../screens/Onboarding';
 import { colors } from '../theme';
 
 function RootNavigator() {
-  const { onboardingReady, needsOnboarding } = useDemo();
+  const { onboardingReady, needsOnboarding } = useApp();
   if (!onboardingReady) {
     return (
       <View style={styles.loading}>
@@ -40,10 +40,10 @@ export default function Layout() {
     <SafeAreaProvider>
       <View style={styles.outer}>
         <View style={styles.app}>
-          <DemoProvider>
+          <AppProvider>
             <StatusBar style="dark" />
             <RootNavigator />
-          </DemoProvider>
+          </AppProvider>
         </View>
       </View>
     </SafeAreaProvider>

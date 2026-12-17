@@ -1,20 +1,11 @@
-import type { LeaderboardEntry, SocialService } from '../contracts/social';
+import type { SocialService } from '../contracts/social';
 
-const sample: LeaderboardEntry[] = [
-  { rank: 1, nickname: '박도윤', location: '서울 송파구', recordSec: 1188, isMe: false },
-  { rank: 2, nickname: '이서연', location: '경기 성남시', recordSec: 1205, isMe: false },
-  { rank: 3, nickname: '최하늘', location: '부산 수영구', recordSec: 1211, isMe: false },
-  { rank: 1283, nickname: '정유진', location: '서울 성동구', recordSec: 1660, isMe: false },
-  { rank: 1284, nickname: '지호', location: '서울 성동구', recordSec: 1662, isMe: true },
-  { rank: 1285, nickname: '오세린', location: '서울 성동구', recordSec: 1665, isMe: false },
-];
-
+// 서버(Supabase)가 없을 때 쓰는 빈 순위 서비스. 순위 탭은 이때 이 기기의 내 기록만 보여 준다.
 export function createMockSocial(): SocialService {
   return {
     isReal: false,
-    async getLeaderboard(scope) {
-      if (scope === 'all') return sample;
-      return sample.filter(entry => entry.rank > 1000);
+    async getLeaderboard() {
+      return [];
     },
   };
 }

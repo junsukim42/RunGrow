@@ -5,7 +5,7 @@ import type { RunKind } from '../run/session';
 export type SyncStatus = 'pending' | 'synced' | 'failed';
 
 export type LocalRun = RunSummary & {
-  kind: RunKind; // TODO: 서버 runs 칼럼 추가
+  kind: RunKind;
   laps: Lap[];
   route: RouteCoordinates;
   rawPointsPath: string | null;

@@ -1,4 +1,4 @@
-import React, { type ReactNode } from 'react';
+import React, { type ReactNode, type Ref } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -20,10 +20,11 @@ export function Button({ children, onPress, tone = 'blue', style, disabled, test
 export function TextAction({ children, onPress, light = false }: { children: ReactNode; onPress: () => void; light?: boolean }) { return <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8} style={s.textAction}><T size={11} weight="bold" color={light ? 'white' : colors.blue}>{children}</T></Pressable>; }
 export function Section({ title, action, onPress }: { title: string; action?: string; onPress?: () => void }) { return <Row><T size={18} weight="bold" style={{ flexShrink: 1 }}>{title}</T>{action && onPress && <TextAction onPress={onPress}>{action}</TextAction>}</Row>; }
 export function Header({ title, back = true, onBack }: { title: string; back?: boolean; onBack?: () => void }) { return <Row style={{ minHeight: 44 }}><T size={back ? 18 : 26} weight="bold">{title}</T>{back && <TextAction onPress={onBack ?? (() => router.canGoBack() ? router.back() : router.replace('/'))}>뒤로</TextAction>}</Row>; }
-export function Screen({ children, dark = false, footer, testID }: { children: ReactNode; dark?: boolean; footer?: ReactNode; testID?: string }) {
+export type ScrollViewHandle = React.ComponentRef<typeof ScrollView>;
+export function Screen({ children, dark = false, footer, testID, scrollRef }: { children: ReactNode; dark?: boolean; footer?: ReactNode; testID?: string; scrollRef?: Ref<ScrollViewHandle> }) {
   const insets = useSafeAreaInsets();
   return <View testID={testID} style={[s.screen, { backgroundColor: dark ? colors.ink : colors.background, paddingTop: insets.top }]}>
-    <ScrollView contentContainerStyle={[s.content, { paddingBottom: footer ? 24 : Math.max(insets.bottom, 20) + 24 }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+    <ScrollView ref={scrollRef} contentContainerStyle={[s.content, { paddingBottom: footer ? 24 : Math.max(insets.bottom, 20) + 24 }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">{children}</ScrollView>
     {footer && <View style={[s.footer, { backgroundColor: dark ? colors.ink : colors.background, paddingBottom: Math.max(insets.bottom, 14) }]}>{footer}</View>}
   </View>;
 }

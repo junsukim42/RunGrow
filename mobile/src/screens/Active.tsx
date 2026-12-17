@@ -6,7 +6,7 @@ import * as Haptics from 'expo-haptics';
 import { Button, Card, Header, Legend, Metrics, Row, Screen, Stack, T } from '../ui';
 import { LiveTrack } from '../components/LiveTrack';
 import { colors } from '../theme';
-import { useCourse, useDemo } from '../state';
+import { useCourse, useApp } from '../state';
 import { runStore, useRunStore } from '../stores/runStore';
 import { services } from '../core/services';
 import { formatDuration, formatKm, formatPace } from '../core/run/geo';
@@ -16,7 +16,7 @@ import { COACHING_PACE_SEC_KM } from '../core/run/session';
 const gpsLabel = services.recorder.isReal ? '실제 GPS' : '가상 GPS';
 
 export function ActiveScreen() {
-  const { distance, mode, preferences, toggle } = useDemo();
+  const { distance, mode, preferences, toggle } = useApp();
   const course = useCourse();
   const phase = useRunStore(state => state.phase);
   const snapshot = useRunStore(state => state.snapshot);
@@ -81,7 +81,7 @@ export function ActiveScreen() {
 }
 
 export function ResultScreen() {
-  const { name, toast } = useDemo();
+  const { name, toast } = useApp();
   const course = useCourse();
   const phase = useRunStore(state => state.phase);
   const snapshot = useRunStore(state => state.snapshot);

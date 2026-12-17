@@ -5,7 +5,7 @@ import { Button, Card, Header, Preference, Row, Screen, Section, Segments, T } f
 import { colors } from '../theme';
 import { runModes } from '../data';
 import { gps } from '../gps';
-import { useCourse, useDemo } from '../state';
+import { useCourse, useApp } from '../state';
 import { runStore, useRunStore } from '../stores/runStore';
 import type { RunPhase } from '../core/run/session';
 import { useMyRecords } from '../hooks/useMyRecords';
@@ -38,7 +38,7 @@ function useGpsWhilePreparing() {
 }
 
 export function RunScreen() {
-  const { mode, setMode, distance, setDistance, preferences, toggle } = useDemo();
+  const { mode, setMode, distance, setDistance, preferences, toggle } = useApp();
   const course = useCourse();
   const selectedTitle = runModes.find(item => item.id === mode)!.title;
   const selectMode = (id: typeof mode) => {
@@ -70,7 +70,8 @@ export function RunScreen() {
     <Section title="코스" action="바꾸기" onPress={() => router.push({ pathname: '/courses', params: { select: 'true' } })} />
     <Card onPress={() => router.push({ pathname: '/courses', params: { select: 'true' } })} label="러닝 코스 변경" style={{ padding: 16 }}>{course ? <><T weight="bold">{course.title}</T><T size={11} color={colors.muted}>{course.distance}km · 고도 {course.elevation}m · {course.location}</T></> : <><T weight="bold">선택 없음</T><T size={11} color={colors.muted}>코스 없이 자유롭게 달려요</T></>}</Card>
     <Section title="달리는 동안" /><Card style={{ padding: 16, gap: 4 }}><Preference title="음성 코칭" description="페이스가 흔들리면 알려 드려요" value={preferences.voice} onChange={() => toggle('voice')} /><Preference title="1km마다 구간 기록 알림" value={preferences.splits} onChange={() => toggle('splits')} />{mode === 'ghost' && <Preference title="기록 속의 나와의 차이 알림" description={`${distance}km 최고 기록보다 앞서는지 뒤처지는지 알려 드려요`} value={preferences.opponent} onChange={() => toggle('opponent')} />}</Card>
-    <Pressable testID="test-mode" accessibilityRole="checkbox" accessibilityState={{ checked: testMode, disabled: running }} disabled={running} onPress={() => void runStore.getState().setTestMode(!testMode)}>
+    {/* 개발 빌드 전용: 차 안 시험용 테스트 모드 */}
+    {__DEV__ && <Pressable testID="test-mode" accessibilityRole="checkbox" accessibilityState={{ checked: testMode, disabled: running }} disabled={running} onPress={() => void runStore.getState().setTestMode(!testMode)}>
       <Card tone={testMode ? 'soft' : 'white'} style={{ padding: 16 }}>
         <Row style={{ gap: 12, justifyContent: 'flex-start', alignItems: 'flex-start' }}>
           <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: testMode ? colors.blue : colors.muted, backgroundColor: testMode ? colors.blue : 'transparent', alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
@@ -82,8 +83,8 @@ export function RunScreen() {
           </View>
         </Row>
       </Card>
-    </Pressable>
+    </Pressable>}
     <T size={10} color={colors.muted}>{gps ? '출발하면 정확한 위치 권한을 요청해요.' : '이 환경에서는 가상 GPS로 기록해요. 실제 위치를 쓰지 않아요.'}</T>
-    {gps && <Button tone="soft" onPress={() => router.navigate('/gps')}>GPS 프로토타입</Button>}
+    {__DEV__ && gps && <Button tone="soft" onPress={() => router.navigate('/gps')}>GPS 프로토타입</Button>}
   </Screen>;
 }
