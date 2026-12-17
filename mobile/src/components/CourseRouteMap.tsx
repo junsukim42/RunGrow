@@ -7,6 +7,7 @@ import { colors } from '../theme';
 // still: 카드 안 미리보기처럼 지도가 터치를 가로채지 않아야 할 때
 export function CourseRouteMap({ route, still = false }: { route: LatLng[]; still?: boolean }) {
   const map = useRef<MapView>(null);
+  if (route.length < 2) return null;
   const start = route[0];
   const end = route.at(-1)!;
   const lats = route.map(point => point.latitude);
@@ -33,7 +34,7 @@ export function CourseRouteMap({ route, still = false }: { route: LatLng[]; stil
     toolbarEnabled={false}
   >
     <Polyline coordinates={route} strokeColor={colors.blue} strokeWidth={4} lineJoin="round" lineCap="round" />
-    <Marker coordinate={start} title="출발" pinColor="green" />
-    {(end.latitude !== start.latitude || end.longitude !== start.longitude) && <Marker coordinate={end} title="도착" pinColor="red" />}
+    <Marker coordinate={start} title="출발" pinColor={colors.green} />
+    {(end.latitude !== start.latitude || end.longitude !== start.longitude) && <Marker coordinate={end} title="도착" pinColor={colors.pink} />}
   </MapView>;
 }

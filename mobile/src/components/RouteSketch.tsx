@@ -1,4 +1,4 @@
-// TODO: 네이버 지도 (키 발급 후)
+// 지도 없이 경로 모양만 그린다. 웹이나 경로 점이 부족할 때 기록 상세에서 쓴다.
 import React, { useMemo, useState } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Polyline } from 'react-native-svg';

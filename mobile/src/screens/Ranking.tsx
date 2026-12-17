@@ -9,13 +9,13 @@ import { formatDuration, formatKm } from '../core/run/geo';
 import { useLocalRuns } from '../hooks/useMyRecords';
 import { findBests, summarizePeriod } from '../core/run/stats';
 
-const SCOPE_OPTIONS = ['전체', '친구', '우리 동네'] as const;
+const SCOPE_OPTIONS = ['전체', '친구'] as const;
 type ScopeLabel = (typeof SCOPE_OPTIONS)[number];
 const METRIC_OPTIONS = ['5km 기록', '이번 달 거리'] as const;
 type MetricLabel = (typeof METRIC_OPTIONS)[number];
 
 const toScope = (label: ScopeLabel): LeaderboardScope =>
-  label === '전체' ? 'all' : label === '친구' ? 'friends' : 'region';
+  label === '전체' ? 'all' : 'friends';
 
 const toMetric = (label: MetricLabel): LeaderboardMetric =>
   label === '5km 기록' ? 'best_time' : 'monthly_distance';
@@ -27,7 +27,7 @@ export function RankingScreen() {
   const [serverEntries, setEntries] = useState<LeaderboardEntry[]>([]);
   const localRuns = useLocalRuns();
   // 서버(Supabase)에 연결되지 않았으면 이 기기에 저장한 내 실제 기록만 순위에 올린다.
-  // 다른 러너·친구·동네 기록은 서버가 있어야 생기므로 비어 있다.
+  // 다른 러너·친구 기록은 서버가 있어야 생기므로 비어 있다.
   const localEntries = useMemo<LeaderboardEntry[]>(() => {
     if (scopeLabel !== '전체') return [];
     const me = { rank: 1, nickname: name, location: region, isMe: true, totalCount: 1 };
@@ -66,12 +66,7 @@ export function RankingScreen() {
   const me = entries.find(entry => entry.isMe);
   const totalCount = entries[0]?.totalCount ?? entries.length;
   const percentile = me && totalCount > 0 ? Math.max(1, Math.round((me.rank / totalCount) * 100)) : null;
-  const scopeCaption =
-    scopeLabel === '전체'
-      ? `전체 ${totalCount.toLocaleString()}명`
-      : scopeLabel === '친구'
-        ? `친구 ${totalCount.toLocaleString()}명`
-        : `${region} ${totalCount.toLocaleString()}명`;
+  const scopeCaption = `${scopeLabel} ${totalCount.toLocaleString()}명`;
 
   return (
     <Screen testID="screen-ranking">
@@ -104,9 +99,7 @@ export function RankingScreen() {
           <T size={12} color={colors.muted}>
             {scopeLabel === '친구'
               ? '아직 등록된 친구 기록이 없어요.'
-              : scopeLabel === '우리 동네'
-                ? '아직 등록된 동네 기록이 없어요.'
-                : '아직 등록된 기록이 없어요. 첫 기록의 주인공이 되어 보세요!'}
+              : '아직 등록된 기록이 없어요. 첫 기록의 주인공이 되어 보세요!'}
           </T>
         ) : (
           entries.map((item, index) => (

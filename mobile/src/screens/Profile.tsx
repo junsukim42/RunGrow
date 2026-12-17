@@ -142,7 +142,7 @@ export function SettingsScreen() {
             <T weight="bold">어떻게 불러 드릴까요?</T>
             <TextInput accessibilityLabel="닉네임" value={draft} onChangeText={setDraft} maxLength={12} placeholder="닉네임" style={inputStyle} />
             <T size={11} color={colors.muted}>최대 12자까지 입력할 수 있어요.</T>
-            <T weight="bold" style={{ marginTop: 8 }}>활동 지역 (동네 순위 기준)</T>
+            <T weight="bold" style={{ marginTop: 8 }}>활동 지역</T>
             <TextInput accessibilityLabel="지역" value={draftRegion} onChangeText={setDraftRegion} maxLength={30} placeholder="예: 서울 성동구" style={inputStyle} />
           </Card>
           <Button
@@ -247,7 +247,7 @@ export function SettingsScreen() {
         <Card>
           <Preference
             title="리더보드 프로필 공개"
-            description="끄면 전체·동네 순위에서 내 기록이 다른 사람에게 보이지 않아요"
+            description="끄면 순위에서 내 기록이 다른 사람에게 보이지 않아요"
             value={preferences.publicProfile}
             onChange={() => toggle('publicProfile')}
           />

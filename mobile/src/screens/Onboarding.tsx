@@ -117,7 +117,7 @@ export function OnboardingScreen() {
                 placeholderTextColor={colors.muted}
                 style={styles.input}
               />
-              <T size={11} color={colors.muted}>우리 동네 리더보드 순위 기준으로 사용돼요.</T>
+              <T size={11} color={colors.muted}>리더보드에 내 이름과 함께 표시돼요.</T>
             </Stack>
           </Card>
         ) : (

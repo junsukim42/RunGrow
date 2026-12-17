@@ -28,8 +28,8 @@ src/
 | GPS | 네이티브 모듈이 있으면 사용, 없으면(웹·Expo Go) 가짜 GPS | 네이티브 API 확장 후 어댑터 교체 |
 | 로컬 저장 | expo-sqlite (웹은 메모리) | |
 | 서버 | Supabase (`mobile/.env.local`의 URL·publishable 키). 키가 없으면 업로드 없이 기기에만 저장 | |
-| 순위 | 서버 있으면 Supabase `get_leaderboard`, 없으면 이 기기의 내 기록만 | 친구·동네 순위 데이터 |
-| 지도 | 코스 상세·홈 추천 코스: react-native-maps. 기록 상세: 경로 선(react-native-svg) | 기록 상세도 지도로 |
+| 순위 | 서버 있으면 Supabase `get_leaderboard`, 없으면 이 기기의 내 기록만 | 친구 순위 데이터 |
+| 지도 | 코스 상세·홈 추천 코스·기록 상세: react-native-maps (웹은 경로 선) | |
 
 화면별 데이터
 
@@ -94,7 +94,6 @@ idle -> recoverable(미완료 세션) -> recording / idle
 
 ## TODO
 
-- 기록 상세 경로를 실제 지도로
 - 네트워크 재연결 때 동기화 재시도 (netinfo)
 - 네이티브 `interrupted` 상태 처리, 1초 폴링 대신 이벤트
 - Hermes `crypto.getRandomValues` 확인 (`core/id.ts`)
