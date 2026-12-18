@@ -24,7 +24,7 @@ Expo Go와 웹에서는 UI 데모를 확인할 수 있습니다. Android·iOS �
 - [앱 실행·GPS 실기기 검사 안내](mobile/README.md)
 - [앱 화면 미리보기](mobile/preview.jpg)
 - [Figma 디자인](https://www.figma.com/design/SC7ueYJZe8l1A0pMsW0qTP)
-
+- [Figma 디자인](https://www.figma.com/design/0ghFXuJd3gKfaXsoYJhPEq/%EC%A0%9C%EB%AA%A9-%EC%97%86%EC%9D%8C?node-id=0-1&m=dev&t=A1wysmTXi0NhtgUr-1)
 ---
 
 https://claude.ai/artifact/6owKePof1t67SM1GKqXq2M
