@@ -1,8 +1,7 @@
-// RunGrow 캡스톤 MVP 10개 화면 디자인 생성기 (좌우 대칭 정렬 · GPS/불필요 요소 제거)
+// RunGrow MVP 10 Screens Design Generator
 
 (async () => {
   try {
-    // 1. 폰트 안전 로드 (Noto Sans KR 없으면 Inter로 자동 대체)
     let fontFamily = 'Noto Sans KR';
     const fontMap = { Regular: 'Regular', Medium: 'Medium', Bold: 'Bold', Black: 'Black' };
     try {
@@ -21,12 +20,12 @@
     }
 
     const page = figma.currentPage;
-    page.name = 'RunGrow · 캡스톤 MVP (10 Screens)';
+    page.name = 'RunGrow · MVP (10 Screens)';
 
     const hex = {
       ink: '#111D43', blue: '#3747FF', indigo: '#7C8BFF', muted: '#69738D',
       bg: '#EEF1F8', line: '#DFE4EF', soft: '#E4E8FF', pink: '#F38EAF',
-      green: '#15816B', mint: '#DAF2E7', red: '#E5484D', white: '#FFFFFF',
+      green: '#15816B', red: '#E5484D', white: '#FFFFFF',
       board: '#DFE6F2', dark2: '#233158',
     };
 
@@ -39,7 +38,6 @@
     const fill = (n, key) => { n.fills = key ? [paint(key)] : []; };
     const radius = (n, r) => { n.cornerRadius = r; };
 
-    // 2. 핵심 레이아웃 헬퍼
     function box(parent, name, w, h, bg) {
       const n = figma.createFrame();
       n.name = name;
@@ -154,7 +152,6 @@
       return wrap;
     }
 
-    // 3. SVG 그래픽 (가변 너비 지도 · 축/라벨 페이스 그래프 · 아이콘)
     function svg(parent, name, content, w, h, vbW = w, vbH = h) {
       const n = figma.createNodeFromSvg(
         `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${vbW} ${vbH}" preserveAspectRatio="none">${content}</svg>`
@@ -183,7 +180,6 @@
       return n;
     }
 
-    // 지도 경로 + '출발' / '도착' 라벨 (부모 너비에 맞춰 좌우 대칭 정렬)
     function routeMap(parent, w = 310, h = 156) {
       const wrap = box(parent, 'Course Route Map', w, h);
       radius(wrap, 18);
@@ -226,7 +222,6 @@
       return wrap;
     }
 
-    // 구간별 페이스 그래프 (너비 310px 기준 좌우 대칭)
     function paceChart(parent, w = 310) {
       const wrap = al(parent, 'Pace Chart Container', w, 'VERTICAL', 8);
 
@@ -294,7 +289,6 @@
       return wrap;
     }
 
-    // MVP 하단 탭바 (홈 · 기록 · 달리기 · 내 정보)
     function addNav(parent, active) {
       const n = al(parent, 'Navigation / ' + active, 390, 'HORIZONTAL', 0, 0, 'white');
       n.resize(390, 78);
@@ -322,7 +316,6 @@
       }
     }
 
-    // 4. 보드 및 10개 화면 뼈대 생성 (5열 × 2행)
     const board = box(page, 'RunGrow / MVP Overview', 2360, 2320, 'board');
     board.x = 200;
     board.y = 100;
@@ -331,9 +324,9 @@
     const cover = al(board, 'Header', 2360, 'VERTICAL', 12, 52, 'ink');
     cover.resize(2360, 230);
     cover.primaryAxisSizingMode = 'FIXED';
-    text(cover, 'RunGrow  /  CAPSTONE DESIGN MVP (iOS · Android)', 14, 'Bold', 'pink');
+    text(cover, 'RunGrow  /  MVP PROTOTYPE', 14, 'Bold', 'pink');
     text(cover, 'RunGrow.  정확한 러닝 기록과 코스 연동.', 40, 'Black', 'white');
-    text(cover, 'React Native · 코스 연동 · 오프라인 자동 동기화 · Supabase + PostGIS · HealthKit/Health Connect     /     10 SCREENS', 15, 'Regular', 'white');
+    text(cover, 'iOS · Android     /     390 × 844     /     10 SCREENS', 15, 'Regular', 'white');
 
     const screens = {};
     const defs = [
@@ -384,7 +377,7 @@
       vp.clipsContent = true;
 
       const content = al(vp, 'Content', 390, 'VERTICAL', 18, 24);
-      content.paddingTop = 12;
+      content.paddingTop = key === 'login' ? 32 : 12;
       content.paddingBottom = 32;
 
       screens[key] = content;
@@ -393,7 +386,6 @@
 
     // 01. 로그인
     const lg = screens.login;
-    box(lg, 'Spacer', 1, 20);
     text(lg, 'RunGrow', 34, 'Black', 'blue');
     text(lg, '정확한 러닝 기록,\n오프라인에서도 끊김 없이.', 22, 'Bold');
     const loginCard = card(lg, 'Email Login', 'white', 20);
@@ -437,7 +429,7 @@
     text(rRow, '5.02 km', 14, 'Bold', 'blue');
     text(recent, '11.01 · 27:42 · 평균 5′31″ · 건강 앱 연동됨', 11, 'Regular', 'muted');
 
-    // 03. 달리기 준비 (GPS 카드 제거)
+    // 03. 달리기 준비
     const p = screens.prep;
     heading(p, '달리기 준비', '닫기');
 
@@ -491,7 +483,7 @@
     button(cs, '코스 저장 · 앱에 연동하기');
     button(cs, '내 기기에서 코스 불러오기', 'soft');
 
-    // 05. 달리는 중 (GPS 뱃지 제거 · 지도 너비 342px 대칭 정렬)
+    // 05. 달리는 중
     const lv = screens.live;
     text(lv, '● 연동 코스 기록 중', 12, 'Bold', 'indigo');
 
@@ -507,7 +499,6 @@
     text(lapRow, '최근 1km 랩 (3km 구간)', 12, 'Medium', 'white');
     text(lapRow, "5′24″", 16, 'Bold', 'pink');
 
-    // 지도 너비를 342px로 맞춰 위아래 카드 및 버튼과 완벽한 좌우 대칭
     routeMap(lv, 342, 168);
 
     const ctrlRow = spread(lv, 'Controls', 342);
@@ -665,8 +656,8 @@
     text(basicCard, '기본 프로필', 14, 'Bold');
     inputField(basicCard, '닉네임', '지호', false, 302);
     text(basicCard, '거리 단위', 11, 'Bold', 'muted');
-    pills(basicCard, ['km (킬로미터)', 'mi (마일)'], 0, 302);
-    inputField(basicCard, '체중 (kg · 선택)', '70.0', false, 302);
+    pills(basicCard, ['km', 'mi'], 0, 302);
+    inputField(basicCard, '체중 (kg)', '70.0', false, 302);
 
     const prefCard = card(pe, 'Default Run Prefs', 'white', 20);
     text(prefCard, '기본 러닝 설정', 14, 'Bold');
@@ -681,7 +672,7 @@
     button(pe, '변경사항 저장');
 
     figma.viewport.scrollAndZoomIntoView([board]);
-    figma.closePlugin('RunGrow 캡스톤 MVP 10개 화면(대칭 정렬) 생성 완료!');
+    figma.closePlugin('RunGrow MVP 10개 화면 생성 완료!');
   } catch (err) {
     figma.closePlugin('오류 발생: ' + err.message);
   }
