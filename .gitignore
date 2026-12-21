@@ -5,3 +5,5 @@ mobile/test-results/
 mobile/playwright-report/
 mobile/.claude/
 *.log
+
+mobile/.env
