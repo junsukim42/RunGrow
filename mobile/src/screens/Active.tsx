@@ -1,36 +1,248 @@
-import React, { useEffect, useState } from 'react';
-import { Share } from 'react-native';
-import { router } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import { Button, Card, Header, Legend, Metrics, Row, Screen, Stack, T, Track } from '../ui';
-import { colors } from '../theme';
-import { useCourse, useDemo } from '../state';
+import React, { useEffect, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRouter, type Href } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useDemo } from '../state';
 
-const format = (seconds: number) => `${Math.floor(seconds / 60).toString().padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`;
+const RECORDS_ROUTE = '/(tabs)/records' as Href;
+const HOME_ROUTE = '/' as Href;
+
+const C = {
+  ink: '#111D43',
+  dark2: '#233158',
+  blue: '#3747FF',
+  indigo: '#7C8BFF',
+  pink: '#F38EAF',
+  red: '#E5484D',
+  green: '#15816B',
+  white: '#FFFFFF',
+};
+
+function formatTimer(sec: number): string {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function formatPace(sec: number, meters: number): string {
+  if (meters < 10) return '--';
+  const paceSec = Math.round((sec / meters) * 1000);
+  const m = Math.floor(paceSec / 60);
+  const s = paceSec % 60;
+  return `${m}′${String(s).padStart(2, '0')}″`;
+}
+
 export function ActiveScreen() {
-  const { distance, mode, preferences, toggle } = useDemo();
-  const course = useCourse();
-  const [countdown, setCountdown] = useState(3);
-  const [elapsed, setElapsed] = useState(0);
+  const router = useRouter();
+  const { saveCompletedRun } = useDemo();
+  const startedAtRef = useRef(new Date().toISOString());
   const [paused, setPaused] = useState(false);
-  useEffect(() => { if (countdown <= 0) return; const timer = setTimeout(() => setCountdown(value => value - 1), 1000); return () => clearTimeout(timer); }, [countdown]);
-  useEffect(() => { if (countdown > 0 || paused) return; const timer = setInterval(() => setElapsed(value => value + 1), 1000); return () => clearInterval(timer); }, [countdown, paused]);
-  const title = mode === 'ghost' ? '기록 속의 나와 경쟁 중' : mode === 'friend' ? '서윤님과 함께 달리는 중' : '나만의 리듬으로 달리는 중';
-  if (countdown > 0) return <Screen dark testID="screen-countdown"><StatusBar style="light" /><Stack gap={24} style={{ minHeight: 540, alignItems: 'center', justifyContent: 'center' }}><T size={16} color="white">RunGrow와 함께 출발해요</T><T size={120} weight="black" color="white">{countdown}</T><T size={12} color="#BCC6E1">시연용 러닝이 곧 시작돼요.</T><Button tone="white" onPress={() => router.back()}>취소</Button></Stack></Screen>;
-  return <Screen dark testID="screen-active" footer={<><Row style={{ gap: 12 }}><Button tone="soft" onPress={() => setPaused(value => !value)} style={{ flex: 1 }}>{paused ? '계속 달리기' : '일시정지'}</Button><Button tone="white" onPress={() => router.replace('/result')} style={{ flex: 1 }}>러닝 종료</Button></Row><T size={10} color="#BCC6E1" style={{ textAlign: 'center' }}>실제 GPS·심박 측정 없이 동작하는 데모예요.</T></>}>
-    <StatusBar style="light" /><Row><T size={11} weight="bold" color="white">● {paused ? '잠시 쉬는 중' : title}</T><T size={10} color={colors.pink}>데모 러닝</T></Row><T size={11} color="#BCC6E1">목표 {distance}km · {course.title}</T><T testID="run-timer" size={64} weight="black" color="white">{format(1122 + elapsed)}</T>
-    <Metrics light items={[[Math.min(distance, 3.38 + elapsed / 332).toFixed(2), '거리 km'], ['5′32″', '지금 페이스'], ['142', '심박 예시 bpm']]} /><Track /><Legend />
-    <Card tone="darkCard"><T size={12} color="white">{mode === 'solo' ? '지금 나의 페이스' : mode === 'friend' ? '서윤님과의 거리 차이' : '기록 속의 나보다'}</T><T size={23} weight="bold" color="white">{mode === 'solo' ? '편안한 리듬이에요' : '12m 앞서고 있어요'}</T></Card>
-    <Stack gap={8}><T size={10} weight="bold" color={colors.pink}>COACH</T><T size={16} weight="medium" color="white">좋은 페이스예요. 어깨에 힘을 빼고{`\n`}지금 리듬을 유지해 보세요.</T></Stack><Button tone="white" onPress={() => toggle('voice')}>음성 코칭 {preferences.voice ? '켜짐' : '꺼짐'}</Button>
-  </Screen>;
+  const [movingSec, setMovingSec] = useState(0);
+  const [distanceM, setDistanceM] = useState(0);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (paused) return;
+    const timer = setInterval(() => {
+      setMovingSec((prev) => prev + 1);
+      setDistanceM((prev) => prev + 3); // 약 5분 33초/km 페이스 시뮬레이션
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [paused]);
+
+  const handleFinish = async () => {
+    if (saving) return;
+    setSaving(true);
+    setPaused(true);
+    try {
+      const saved = await saveCompletedRun({
+        startedAt: startedAtRef.current,
+        endedAt: new Date().toISOString(),
+        movingSec,
+        distanceM,
+        calories: Math.round((distanceM / 1000) * 65),
+      });
+      if (saved) {
+        router.replace(RECORDS_ROUTE);
+      } else {
+        router.replace(HOME_ROUTE);
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const avgPace = formatPace(movingSec, distanceM);
+
+  return (
+    <SafeAreaView style={styles.safe}>
+      <ScrollView contentContainerStyle={styles.container}>
+        <Text style={styles.statusText}>
+          {paused ? '● 일시정지됨' : '● 오프라인 러닝 기록 중'}
+        </Text>
+
+        <View style={styles.timeBox}>
+          <Text style={styles.timeLabel}>이동 시간</Text>
+          <Text style={styles.timeValue}>{formatTimer(movingSec)}</Text>
+        </View>
+
+        <View style={styles.darkCard}>
+          <View style={styles.metricsRow}>
+            <View style={styles.metricItem}>
+              <Text style={styles.metricValue}>{(distanceM / 1000).toFixed(2)}</Text>
+              <Text style={styles.metricLabel}>거리 km</Text>
+            </View>
+            <View style={styles.metricItem}>
+              <Text style={styles.metricValue}>{avgPace}</Text>
+              <Text style={styles.metricLabel}>현재 페이스</Text>
+            </View>
+            <View style={styles.metricItem}>
+              <Text style={styles.metricValue}>{avgPace}</Text>
+              <Text style={styles.metricLabel}>평균 페이스</Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.darkCard}>
+          <View style={styles.spread}>
+            <Text style={styles.lapLabel}>100m 미만 종료 시 자동 폐기</Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                setDistanceM((prev) => prev + 250);
+                setMovingSec((prev) => prev + 80);
+              }}
+              style={styles.testChip}
+            >
+              <Text style={styles.testChipText}>+250m 테스트</Text>
+            </Pressable>
+          </View>
+        </View>
+
+        <View style={styles.mapPlaceholder}>
+          <View style={styles.mapLine} />
+          <View style={[styles.mapTag, styles.startTag]}>
+            <Text style={styles.mapTagText}>출발</Text>
+          </View>
+          <View style={[styles.mapTag, styles.endTag]}>
+            <Text style={styles.mapTagText}>현재 위치</Text>
+          </View>
+          <Text style={styles.mapHint}>실기기 GPS 연동 시 경로가 실시간으로 그려져요</Text>
+        </View>
+
+        <View style={styles.ctrlRow}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setPaused((prev) => !prev)}
+            style={[styles.ctrlBtn, styles.pauseBtn]}
+          >
+            <Text style={styles.ctrlBtnText}>{paused ? '계속 달리기' : '일시정지'}</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            disabled={saving}
+            onPress={() => { void handleFinish(); }}
+            style={[styles.ctrlBtn, styles.finishBtn, saving && styles.disabled]}
+          >
+            <Text style={styles.ctrlBtnText}>{saving ? '저장 중...' : '달리기 종료'}</Text>
+          </Pressable>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+export function ResultScreen() {
+  const router = useRouter();
+  const { localRuns } = useDemo();
+  const latest = localRuns[0];
+
+  return (
+    <SafeAreaView style={styles.safe}>
+      <ScrollView contentContainerStyle={styles.container}>
+        <Text style={styles.statusText}>달리기 결과</Text>
+        <View style={styles.timeBox}>
+          <Text style={styles.timeLabel}>총 이동 거리</Text>
+          <Text style={styles.timeValue}>
+            {latest ? `${(latest.distance_m / 1000).toFixed(2)} km` : '0.00 km'}
+          </Text>
+        </View>
+        <View style={styles.darkCard}>
+          <View style={styles.metricsRow}>
+            <View style={styles.metricItem}>
+              <Text style={styles.metricValue}>
+                {latest ? formatTimer(latest.moving_sec) : '00:00'}
+              </Text>
+              <Text style={styles.metricLabel}>이동 시간</Text>
+            </View>
+            <View style={styles.metricItem}>
+              <Text style={styles.metricValue}>
+                {latest ? formatPace(latest.moving_sec, latest.distance_m) : '--'}
+              </Text>
+              <Text style={styles.metricLabel}>평균 페이스</Text>
+            </View>
+            <View style={styles.metricItem}>
+              <Text style={styles.metricValue}>
+                {latest?.sync_status === 'synced' ? '동기화됨' : '로컬 저장'}
+              </Text>
+              <Text style={styles.metricLabel}>저장 상태</Text>
+            </View>
+          </View>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.replace(HOME_ROUTE)}
+          style={[styles.ctrlBtn, { backgroundColor: C.blue }]}
+        >
+          <Text style={styles.ctrlBtnText}>저장하고 홈으로</Text>
+        </Pressable>
+      </ScrollView>
+    </SafeAreaView>
+  );
 }
 
-export function ResultScreen() {
-  const { save, saved, name, toast } = useDemo();
-  const course = useCourse();
-  const share = async () => { try { await Share.share({ message: `RunGrow와 5km 완주! 27:20, 어제의 나보다 22초 빨라졌어요. 🏃 (데모 기록)` }); } catch { toast('이 기기에서는 공유를 열 수 없어요.'); } };
-  return <Screen testID="screen-result" footer={<Row style={{ gap: 12 }}><Button tone="soft" onPress={share} style={{ flex: 1 }}>공유</Button><Button onPress={() => { save(); router.dismissAll(); router.replace('/'); }} style={{ flex: 2 }}>{saved ? '홈으로 돌아가기' : '저장하고 홈으로'}</Button></Row>}><StatusBar style="dark" /><Header title="달리기 결과" onBack={() => router.replace('/')} /><T size={11} color={colors.muted}>11월 2일 · {course.title} · 데모 결과</T><T size={9} weight="bold" color={colors.blue} style={{ alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 16, backgroundColor: colors.soft }}>NEW PERSONAL BEST</T><T size={30} weight="bold">어제의 나를{`\n`}앞질렀어요!</T>
-    <Card tone="dark"><T size={11} color="white">5km 완주 기록</T><T size={56} weight="black" color="white">27:20</T><T size={12} color="white">이전 최고 기록보다 22초 빨라요.</T><Track /><Row><T size={12} weight="bold" color="white">나 27:20</T><T size={11} color="white">기록 속의 나 27:42</T></Row></Card>
-    <Card><Metrics items={ [['5.00', '거리 km'], ['5′28″', '평균 페이스'], ['148', '평균 심박']] } /></Card><Card tone="soft"><T size={16} weight="bold">잘 달렸어요, {name}님</T><T size={12} color={colors.muted}>후반에도 일정한 페이스를 지켰어요.{`\n`}오늘은 수분을 충분히 마시고 쉬어 주세요.</T></Card><T size={10} color={colors.muted}>UI 확인을 위한 완주 결과 예시예요. 실제 운동 기록이 아니에요.</T>
-  </Screen>;
-}
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: C.ink },
+  container: { padding: 24, paddingTop: 48, paddingBottom: 36, gap: 18 },
+  statusText: { fontFamily: 'NotoSansKR_700Bold', fontSize: 12, color: C.indigo },
+  timeBox: { gap: 2 },
+  timeLabel: { fontFamily: 'NotoSansKR_500Medium', fontSize: 12, color: C.indigo },
+  timeValue: { fontFamily: 'NotoSansKR_900Black', fontSize: 60, lineHeight: 70, color: C.white },
+  darkCard: { backgroundColor: C.dark2, borderRadius: 24, padding: 18 },
+  metricsRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  metricItem: { flex: 1, alignItems: 'center', gap: 4 },
+  metricValue: { fontFamily: 'NotoSansKR_700Bold', fontSize: 20, color: C.white },
+  metricLabel: { fontFamily: 'NotoSansKR_400Regular', fontSize: 11, color: C.indigo },
+  spread: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  lapLabel: { fontFamily: 'NotoSansKR_500Medium', fontSize: 12, color: C.white },
+  testChip: { backgroundColor: C.blue, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6 },
+  testChipText: { fontFamily: 'NotoSansKR_700Bold', fontSize: 11, color: C.white },
+  mapPlaceholder: {
+    height: 168,
+    borderRadius: 20,
+    backgroundColor: '#E6EEDF',
+    justifyContent: 'flex-end',
+    padding: 14,
+    overflow: 'hidden',
+  },
+  mapLine: {
+    position: 'absolute',
+    left: 28,
+    right: 36,
+    top: 82,
+    height: 5,
+    borderRadius: 4,
+    backgroundColor: C.blue,
+    transform: [{ rotate: '-12deg' }],
+  },
+  mapTag: { position: 'absolute', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4 },
+  startTag: { left: 20, top: 96, backgroundColor: C.green },
+  endTag: { right: 20, top: 36, backgroundColor: C.red },
+  mapTagText: { fontFamily: 'NotoSansKR_700Bold', fontSize: 10, color: C.white },
+  mapHint: { fontFamily: 'NotoSansKR_500Medium', fontSize: 11, color: C.ink, opacity: 0.7 },
+  ctrlRow: { flexDirection: 'row', gap: 12, marginTop: 4 },
+  ctrlBtn: { flex: 1, height: 54, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  pauseBtn: { backgroundColor: C.dark2 },
+  finishBtn: { backgroundColor: C.red },
+  disabled: { opacity: 0.6 },
+  ctrlBtnText: { fontFamily: 'NotoSansKR_700Bold', fontSize: 14, color: C.white },
+});

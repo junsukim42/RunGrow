@@ -1,33 +1,208 @@
-import React, { useState } from 'react';
-import { Pressable } from 'react-native';
-import { router } from 'expo-router';
-import { Button, Card, CourseMap, Icon, Legend, Metrics, Row, Runner, Screen, Section, Segments, Stack, T, Track, Week } from '../ui';
-import { colors } from '../theme';
+import React, { useMemo } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRouter, type Href } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDemo } from '../state';
 
-export function HomeScreen() {
-  const { name, saved } = useDemo();
-  const [competition, setCompetition] = useState('내 기록');
-  const isFriend = competition === '친구와 1:1';
-  const isRank = competition === '전체 순위';
-  return <Screen testID="screen-home">
-    <Row><Stack gap={4} style={{ flex: 1 }}><T size={11} weight="medium" color={colors.muted}>11월 2일 월요일 · 맑음 14°</T><T size={25} weight="bold">좋은 아침이에요,{`\n`}{name}님</T></Stack><Pressable accessibilityLabel="알림 보기" accessibilityRole="button" onPress={() => router.push({ pathname: '/settings', params: { section: 'notifications' } })} style={{ width: 44, height: 44, backgroundColor: 'white', borderRadius: 22, alignItems: 'center', justifyContent: 'center' }}><Icon name="bell" size={20} /></Pressable></Row>
-    <Card tone="dark" style={{ padding: 18 }}>
-      <Segments options={['내 기록', '친구와 1:1', '전체 순위']} value={competition} onChange={setCompetition} />
-      <T size={12} weight="medium" color="white">{isFriend ? '이번 주 서윤님과 거리 대결' : isRank ? '5km 전체 순위' : '5km 최고 기록'}</T>
-      <T size={isRank ? 48 : 58} weight="black" color="white">{isFriend ? '1.2km 앞' : isRank ? '1,284위' : saved ? '27:20' : '27:42'}</T>
-      <T size={12} color="white">{isFriend ? '멀리 있어도 같은 목표를 향해 달려요.' : isRank ? '상위 12% · 지난주보다 46계단 올랐어요.' : saved ? '어제의 나보다 22초 빨라졌어요.' : '지난주 달리기는 22초 모자랐어요.'}</T>
-      <Track /><Legend onHistory={() => router.push('/records')} />
-      <Button tone="white" onPress={() => router.push(isFriend ? '/duel' : isRank ? '/ranking' : '/run')}>{isFriend ? '서윤님과 대결 보기' : isRank ? '전체 순위 보기' : '내 기록에 도전하기'}</Button>
-    </Card>
-    <Section title="오늘의 코칭" action="자세히 보기" onPress={() => router.push('/coaching')} />
-    <Card onPress={() => router.push('/coaching')} label="오늘의 6km 코칭 자세히 보기"><Row><T size={10} weight="bold" color={colors.blue}>10km 완주 플랜</T><T size={10} color={colors.muted}>4주 차</T></Row><T size={23} weight="bold">오늘은 가볍게{`\n`}6km만 뛰어요</T><T size={12} color={colors.muted}>어제 인터벌로 다리가 무거울 수 있어요.{`\n`}심박 145 아래, 6:20 페이스로 달려 보세요.</T><Week /></Card>
-    <Section title={`${name}님께 맞는 코스`} action="전체 보기" onPress={() => router.push('/courses')} />
-    <T size={11} color={colors.muted}>설문에서 고른 평지 · 아침 · 5~7km 기준이에요.</T>
-    <Card onPress={() => router.push('/courses')} label="반포 한강공원 왕복 코스 상세"><T size={15} weight="bold">반포 한강공원 왕복</T><CourseMap /><Metrics items={ [['6.0', '거리 km'], ['+8', '오르막 m'], ['38', '예상 시간 분']] } /></Card>
-    <Section title="5km 전체 순위" action="더 보기" onPress={() => router.push('/ranking')} />
-    <Card><Runner rank="1" name="박도윤" subtitle="서울 송파구" value="19:48" onPress={() => router.push('/duel')} /><Runner rank="1,284" name={name} subtitle="내 기록" value={saved ? '27:20' : '27:42'} me /></Card>
-    <Button onPress={() => router.push('/duel')}>친구와 함께 달리기</Button>
-    <T size={10} color={colors.muted} style={{ textAlign: 'center' }}>화면 속 기록·날씨·추천은 시연용 데이터예요.</T>
-  </Screen>;
+const ACTIVE_ROUTE = '/active' as Href;
+const RECORDS_ROUTE = '/(tabs)/records' as Href;
+const OFFLINE_ROUTE = '/offline' as Href;
+const LOGIN_ROUTE = '/login' as Href;
+
+const C = {
+  ink: '#111D43',
+  blue: '#3747FF',
+  indigo: '#7C8BFF',
+  muted: '#69738D',
+  bg: '#EEF1F8',
+  soft: '#E4E8FF',
+  green: '#15816B',
+  white: '#FFFFFF',
+};
+
+function formatDuration(sec: number): string {
+  const safe = Math.max(0, Math.round(sec));
+  const m = Math.floor(safe / 60);
+  const s = safe % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
 }
+
+function formatPace(secPerKm: number): string {
+  if (!secPerKm || secPerKm <= 0) return '--';
+  const m = Math.floor(secPerKm / 60);
+  const s = secPerKm % 60;
+  return `${m}′${String(s).padStart(2, '0')}″`;
+}
+
+function formatShortDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return `${d.getMonth() + 1}.${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function HomeScreen() {
+  const router = useRouter();
+  const { name, user, localRuns, unfinishedRun } = useDemo();
+
+  const todayLabel = useMemo(() => {
+    const now = new Date();
+    const days = ['일', '월', '화', '수', '목', '금', '토'];
+    return `${now.getMonth() + 1}월 ${now.getDate()}일 ${days[now.getDay()]}요일`;
+  }, []);
+
+  const stats = useMemo(() => {
+    const totalMeters = localRuns.reduce((sum, r) => sum + r.distance_m, 0);
+    const totalSec = localRuns.reduce((sum, r) => sum + r.moving_sec, 0);
+    const avgPace = totalMeters > 0 ? Math.round((totalSec / totalMeters) * 1000) : 0;
+    return {
+      totalKm: (totalMeters / 1000).toFixed(1),
+      count: localRuns.length,
+      avgPace: formatPace(avgPace),
+    };
+  }, [localRuns]);
+
+  const latestRun = localRuns[0] ?? null;
+  const displayName = user?.nickname ?? name;
+
+  return (
+    <SafeAreaView style={styles.safe} edges={['top']}>
+      <ScrollView contentContainerStyle={styles.container}>
+        <View style={styles.greeting}>
+          <Text style={styles.dateText}>{todayLabel}</Text>
+          <Text style={styles.titleText}>{`오늘도 달려볼까요,\n${displayName}님`}</Text>
+        </View>
+
+        {unfinishedRun && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push(OFFLINE_ROUTE)}
+            style={styles.recoveryCard}
+          >
+            <View style={styles.spread}>
+              <Text style={styles.recoveryTitle}>미완료 러닝 세션 발견</Text>
+              <Text style={styles.recoveryAction}>이어하기 ›</Text>
+            </View>
+            <Text style={styles.recoveryDesc}>
+              저장되지 않은 러닝 세션이 기기에 안전하게 보관되어 있어요. 눌러서 복구하거나 폐기하세요.
+            </Text>
+          </Pressable>
+        )}
+
+        <View style={styles.heroCard}>
+          <Text style={styles.heroLabel}>이번 달 누적 거리</Text>
+          <Text style={styles.heroDistance}>{`${stats.totalKm} km`}</Text>
+
+          <View style={styles.metricsRow}>
+            <View style={styles.metricItem}>
+              <Text style={styles.metricValueDark}>{`${stats.count}회`}</Text>
+              <Text style={styles.metricLabelDark}>이번 달 러닝</Text>
+            </View>
+            <View style={styles.metricItem}>
+              <Text style={styles.metricValueDark}>{stats.avgPace}</Text>
+              <Text style={styles.metricLabelDark}>평균 페이스</Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push(LOGIN_ROUTE)}
+              style={styles.metricItem}
+            >
+              <Text style={styles.metricValueDark}>{user ? '연결됨' : '비로그인'}</Text>
+              <Text style={styles.metricLabelDark}>계정 상태</Text>
+            </Pressable>
+          </View>
+
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push(ACTIVE_ROUTE)}
+            style={styles.heroButton}
+          >
+            <Text style={styles.heroButtonText}>지금 러닝 시작하기</Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>최근 달리기</Text>
+          <Pressable accessibilityRole="button" onPress={() => router.push(RECORDS_ROUTE)}>
+            <Text style={styles.sectionAction}>전체 기록 ›</Text>
+          </Pressable>
+        </View>
+
+        {latestRun ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push(RECORDS_ROUTE)}
+            style={styles.recentCard}
+          >
+            <View style={styles.spread}>
+              <Text style={styles.recentTitle}>오프라인 저장 러닝</Text>
+              <Text style={styles.recentDistance}>{`${(latestRun.distance_m / 1000).toFixed(2)} km`}</Text>
+            </View>
+            <Text style={styles.recentSub}>
+              {`${formatShortDate(latestRun.started_at)} · ${formatDuration(latestRun.moving_sec)} · 평균 ${formatPace(latestRun.avg_pace_sec_km)} · ${
+                latestRun.sync_status === 'synced' ? '동기화됨' : '업로드 대기'
+              }`}
+            </Text>
+          </Pressable>
+        ) : (
+          <View style={styles.recentCard}>
+            <Text style={styles.recentTitle}>아직 저장된 러닝이 없어요</Text>
+            <Text style={styles.recentSub}>
+              위 ‘지금 러닝 시작하기’ 버튼을 눌러 첫 기록을 오프라인으로 저장해 보세요.
+            </Text>
+          </View>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: C.bg },
+  container: { padding: 20, paddingTop: 48, paddingBottom: 36, gap: 18 },
+  greeting: { gap: 4 },
+  dateText: { fontFamily: 'NotoSansKR_500Medium', fontSize: 12, color: C.muted },
+  titleText: { fontFamily: 'NotoSansKR_700Bold', fontSize: 24, lineHeight: 34, color: C.ink },
+  spread: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  recoveryCard: {
+    backgroundColor: C.soft,
+    borderRadius: 24,
+    padding: 18,
+    gap: 6,
+  },
+  recoveryTitle: { fontFamily: 'NotoSansKR_700Bold', fontSize: 13, color: C.blue },
+  recoveryAction: { fontFamily: 'NotoSansKR_700Bold', fontSize: 12, color: C.blue },
+  recoveryDesc: { fontFamily: 'NotoSansKR_400Regular', fontSize: 12, lineHeight: 18, color: C.muted },
+  heroCard: {
+    backgroundColor: C.ink,
+    borderRadius: 24,
+    padding: 20,
+    gap: 14,
+  },
+  heroLabel: { fontFamily: 'NotoSansKR_500Medium', fontSize: 12, color: C.indigo },
+  heroDistance: { fontFamily: 'NotoSansKR_900Black', fontSize: 44, lineHeight: 52, color: C.white },
+  metricsRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 },
+  metricItem: { alignItems: 'center', flex: 1, gap: 3 },
+  metricValueDark: { fontFamily: 'NotoSansKR_700Bold', fontSize: 19, color: C.white },
+  metricLabelDark: { fontFamily: 'NotoSansKR_400Regular', fontSize: 11, color: C.indigo },
+  heroButton: {
+    backgroundColor: C.white,
+    borderRadius: 16,
+    height: 50,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 4,
+  },
+  heroButtonText: { fontFamily: 'NotoSansKR_700Bold', fontSize: 14, color: C.ink },
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
+  sectionTitle: { fontFamily: 'NotoSansKR_700Bold', fontSize: 18, color: C.ink },
+  sectionAction: { fontFamily: 'NotoSansKR_700Bold', fontSize: 12, color: C.blue },
+  recentCard: {
+    backgroundColor: C.white,
+    borderRadius: 24,
+    padding: 18,
+    gap: 6,
+  },
+  recentTitle: { fontFamily: 'NotoSansKR_700Bold', fontSize: 14, color: C.ink },
+  recentDistance: { fontFamily: 'NotoSansKR_700Bold', fontSize: 15, color: C.blue },
+  recentSub: { fontFamily: 'NotoSansKR_400Regular', fontSize: 12, lineHeight: 18, color: C.muted },
+});
